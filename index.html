@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>法定福利費 計算ツール</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --border: #d8dee6;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --total: #047857;
+    --total-bg: #ecfdf5;
+    --warn: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+  }
+  h1 { margin: 0; font-size: 1.2rem; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+  .container { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    background: var(--card);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .tab.active { background: var(--accent); color: white; }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .panel.active { display: block; }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px dashed #e5e7eb;
+  }
+  .row:last-child { border-bottom: none; }
+  label { font-weight: 500; }
+  .hint { color: var(--muted); font-size: 0.8rem; }
+  input[type="number"] {
+    width: 140px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 1rem;
+    text-align: right;
+  }
+  input[type="number"]:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  select {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 1rem;
+  }
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .input-group .row { padding: 6px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 0.95rem;
+  }
+  th, td {
+    padding: 8px 10px;
+    text-align: right;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th {
+    background: #f9fafb;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 0.85rem;
+  }
+  tr.total {
+    background: var(--total-bg);
+    font-weight: 700;
+    color: var(--total);
+  }
+  tr.total td { border-bottom: none; }
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  button.btn {
+    padding: 9px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  button.btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  button.btn:hover { opacity: 0.9; }
+  .note {
+    background: #fffbeb;
+    border-left: 3px solid var(--warn);
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    color: #78350f;
+    margin-top: 16px;
+  }
+  .rate-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed #e5e7eb;
+  }
+  .rate-row .name { font-weight: 500; }
+  .rate-row .meta { color: var(--muted); font-size: 0.8rem; }
+  .rate-row input { width: 90px; }
+  h2 { font-size: 1rem; margin: 0 0 12px; color: var(--accent); }
+  h3 { font-size: 0.95rem; margin: 16px 0 8px; color: var(--muted); }
+  .yen::after { content: " 円"; color: var(--muted); font-weight: normal; font-size: 0.85em; }
+  .pct::after { content: " %"; color: var(--muted); font-weight: normal; font-size: 0.85em; }
+  @media (max-width: 600px) {
+    .row { flex-direction: column; align-items: stretch; }
+    input[type="number"] { width: 100%; }
+    .rate-row { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .tabs, .actions, header { display: none; }
+    .panel { display: block !important; border: none; }
+    .panel:not(.active) { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <h1>法定福利費 計算ツール</h1>
+    <div class="sub">建設業の見積内訳・給与計算に対応</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab active" data-tab="estimate">見積（労務費から）</button>
+    <button class="tab" data-tab="salary">給与（月額から）</button>
+    <button class="tab" data-tab="rates">料率設定</button>
+  </div>
+
+  <!-- 見積モード -->
+  <section class="panel active" id="panel-estimate">
+    <h2>建設業見積：労務費から法定福利費を計算</h2>
+
+    <div class="input-group">
+      <div class="row">
+        <label for="laborCost">労務費（円）</label>
+        <input type="number" id="laborCost" value="1000000" step="10000" min="0">
+      </div>
+      <div class="row">
+        <label for="careEnabled">介護保険を含める（40歳以上の作業員）</label>
+        <select id="careEnabled">
+          <option value="yes">含める</option>
+          <option value="no" selected>含めない</option>
+        </select>
+      </div>
+    </div>
+
+    <table id="estimateTable">
+      <thead>
+        <tr>
+          <th>項目</th>
+          <th>事業主負担率</th>
+          <th>負担額</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="actions">
+      <button class="btn primary" id="copyEstimate">見積用に内訳をコピー</button>
+      <button class="btn" onclick="window.print()">印刷</button>
+    </div>
+
+    <div class="note">
+      労務費 × 各保険料の事業主負担率を合算して算出します。見積書には項目ごとに内訳を記載することが推奨されています（国土交通省ガイドライン）。
+    </div>
+  </section>
+
+  <!-- 給与モード -->
+  <section class="panel" id="panel-salary">
+    <h2>給与計算：個人の月額報酬から</h2>
+
+    <div class="input-group">
+      <div class="row">
+        <label for="monthlyPay">月額報酬（円）</label>
+        <input type="number" id="monthlyPay" value="300000" step="1000" min="0">
+      </div>
+      <div class="row">
+        <label for="age40">年齢区分</label>
+        <select id="age40">
+          <option value="under">40歳未満（介護保険なし）</option>
+          <option value="over">40歳以上65歳未満（介護保険あり）</option>
+          <option value="senior">65歳以上（介護保険なし）</option>
+        </select>
+      </div>
+    </div>
+
+    <table id="salaryTable">
+      <thead>
+        <tr>
+          <th>項目</th>
+          <th>本人負担</th>
+          <th>会社負担</th>
+          <th>合計</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="note">
+      簡易計算として「月額報酬 × 料率」で算出しています。実際の社会保険料は標準報酬月額表に基づき決定されるため、参考値としてご利用ください。
+    </div>
+  </section>
+
+  <!-- 料率設定 -->
+  <section class="panel" id="panel-rates">
+    <h2>料率設定（％）</h2>
+    <div class="hint" style="margin-bottom: 12px;">
+      毎年度や都道府県で変動します。最新の値を厚労省・協会けんぽ等で確認し編集してください。設定はこの端末に保存されます。
+    </div>
+
+    <h3>労使折半の保険料</h3>
+    <div id="ratesShared"></div>
+
+    <h3>事業主のみ負担</h3>
+    <div id="ratesEmployerOnly"></div>
+
+    <h3>労働者のみ負担</h3>
+    <div id="ratesEmployeeOnly"></div>
+
+    <div class="actions">
+      <button class="btn primary" id="saveRates">保存</button>
+      <button class="btn" id="resetRates">既定値に戻す</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const DEFAULT_RATES = {
+  health:        { name: "健康保険",          total: 10.00, type: "shared",        note: "協会けんぽ全国平均（都道府県で変動）" },
+  care:          { name: "介護保険",          total: 1.60,  type: "shared",        note: "40歳以上65歳未満が対象" },
+  pension:       { name: "厚生年金保険",      total: 18.30, type: "shared",        note: "" },
+  childcare:     { name: "子ども・子育て拠出金", total: 0.36,  type: "employerOnly",  note: "全額事業主負担" },
+  workersComp:   { name: "労災保険（建築事業）", total: 0.95,  type: "employerOnly",  note: "工事種別で変動（建築 9.5/1000）" },
+  unemployment:  { name: "雇用保険（建設業）",  total: 1.65,  type: "employerOnly",  note: "事業主 10.5/1000、本人 6/1000" },
+  unemploymentEmp: { name: "雇用保険・本人分", total: 0.60, type: "employeeOnly", note: "" }
+};
+
+const DEFAULT_EMPLOYER_SHARE = {
+  health: 5.00,
+  care: 0.80,
+  pension: 9.15,
+  childcare: 0.36,
+  workersComp: 0.95,
+  unemployment: 1.05,
+  unemploymentEmp: 0
+};
+
+let rates = loadRates();
+
+function loadRates() {
+  try {
+    const saved = localStorage.getItem("houtei_fukuri_rates");
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_RATES));
+}
+
+function saveRates() {
+  localStorage.setItem("houtei_fukuri_rates", JSON.stringify(rates));
+}
+
+function getEmployerShare(key) {
+  if (rates[key].type === "employerOnly") return rates[key].total;
+  if (rates[key].type === "employeeOnly") return 0;
+  // 折半
+  return Math.round(rates[key].total * 100 / 2) / 100;
+}
+
+function getEmployeeShare(key) {
+  if (rates[key].type === "employerOnly") return 0;
+  if (rates[key].type === "employeeOnly") return rates[key].total;
+  return rates[key].total - getEmployerShare(key);
+}
+
+function fmtYen(n) {
+  return Math.round(n).toLocaleString("ja-JP");
+}
+
+function fmtPct(n) {
+  return n.toFixed(2);
+}
+
+// === Tabs ===
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// === 見積モード ===
+function renderEstimate() {
+  const labor = parseFloat(document.getElementById("laborCost").value) || 0;
+  const includeCare = document.getElementById("careEnabled").value === "yes";
+  const tbody = document.querySelector("#estimateTable tbody");
+  tbody.innerHTML = "";
+
+  const items = [
+    "health",
+    ...(includeCare ? ["care"] : []),
+    "pension",
+    "childcare",
+    "workersComp",
+    "unemployment"
+  ];
+
+  let totalRate = 0;
+  let totalAmount = 0;
+
+  items.forEach(key => {
+    const empRate = getEmployerShare(key);
+    const amt = labor * empRate / 100;
+    totalRate += empRate;
+    totalAmount += amt;
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${rates[key].name}</td>
+        <td>${fmtPct(empRate)}%</td>
+        <td>${fmtYen(amt)} 円</td>
+      </tr>
+    `);
+  });
+
+  tbody.insertAdjacentHTML("beforeend", `
+    <tr class="total">
+      <td>法定福利費 合計</td>
+      <td>${fmtPct(totalRate)}%</td>
+      <td>${fmtYen(totalAmount)} 円</td>
+    </tr>
+  `);
+}
+
+document.getElementById("laborCost").addEventListener("input", renderEstimate);
+document.getElementById("careEnabled").addEventListener("change", renderEstimate);
+
+document.getElementById("copyEstimate").addEventListener("click", () => {
+  const labor = parseFloat(document.getElementById("laborCost").value) || 0;
+  const includeCare = document.getElementById("careEnabled").value === "yes";
+  const items = ["health", ...(includeCare ? ["care"] : []), "pension", "childcare", "workersComp", "unemployment"];
+  let lines = ["【法定福利費 内訳】", `労務費: ${fmtYen(labor)} 円`, ""];
+  let total = 0;
+  items.forEach(key => {
+    const r = getEmployerShare(key);
+    const amt = labor * r / 100;
+    total += amt;
+    lines.push(`${rates[key].name}　${fmtPct(r)}%　${fmtYen(amt)} 円`);
+  });
+  lines.push("", `法定福利費 合計　${fmtYen(total)} 円`);
+  const text = lines.join("\n");
+  navigator.clipboard.writeText(text).then(() => {
+    alert("内訳をコピーしました");
+  }).catch(() => {
+    prompt("コピーしてください", text);
+  });
+});
+
+// === 給与モード ===
+function renderSalary() {
+  const pay = parseFloat(document.getElementById("monthlyPay").value) || 0;
+  const ageType = document.getElementById("age40").value;
+  const tbody = document.querySelector("#salaryTable tbody");
+  tbody.innerHTML = "";
+
+  let items = ["health"];
+  if (ageType === "over") items.push("care");
+  if (ageType !== "senior") items.push("pension");
+  items.push("unemployment", "unemploymentEmp", "childcare");
+
+  let empTotal = 0, eeTotal = 0;
+
+  // 雇用保険は事業主分と本人分を統合表示
+  const merged = ["health", ...(ageType === "over" ? ["care"] : []), ...(ageType !== "senior" ? ["pension"] : []), "unemployment", "childcare"];
+
+  merged.forEach(key => {
+    const empRate = getEmployerShare(key);
+    let eeRate = getEmployeeShare(key);
+    // 雇用保険は本人分を別キーで持っているのでマージ
+    if (key === "unemployment") {
+      eeRate = rates.unemploymentEmp.total;
+    }
+    const empAmt = pay * empRate / 100;
+    const eeAmt = pay * eeRate / 100;
+    empTotal += empAmt;
+    eeTotal += eeAmt;
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${rates[key].name}</td>
+        <td>${fmtYen(eeAmt)} 円</td>
+        <td>${fmtYen(empAmt)} 円</td>
+        <td>${fmtYen(eeAmt + empAmt)} 円</td>
+      </tr>
+    `);
+  });
+
+  tbody.insertAdjacentHTML("beforeend", `
+    <tr class="total">
+      <td>合計</td>
+      <td>${fmtYen(eeTotal)} 円</td>
+      <td>${fmtYen(empTotal)} 円</td>
+      <td>${fmtYen(eeTotal + empTotal)} 円</td>
+    </tr>
+  `);
+}
+
+document.getElementById("monthlyPay").addEventListener("input", renderSalary);
+document.getElementById("age40").addEventListener("change", renderSalary);
+
+// === 料率設定 ===
+function renderRates() {
+  const groups = {
+    shared: document.getElementById("ratesShared"),
+    employerOnly: document.getElementById("ratesEmployerOnly"),
+    employeeOnly: document.getElementById("ratesEmployeeOnly")
+  };
+  Object.values(groups).forEach(g => g.innerHTML = "");
+
+  Object.entries(rates).forEach(([key, r]) => {
+    const div = document.createElement("div");
+    div.className = "rate-row";
+    div.innerHTML = `
+      <div>
+        <div class="name">${r.name}</div>
+        ${r.note ? `<div class="meta">${r.note}</div>` : ""}
+      </div>
+      <input type="number" step="0.01" min="0" data-key="${key}" value="${r.total}">
+      <span class="meta">%</span>
+    `;
+    groups[r.type].appendChild(div);
+  });
+
+  document.querySelectorAll('input[data-key]').forEach(input => {
+    input.addEventListener("input", e => {
+      const key = e.target.dataset.key;
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) rates[key].total = v;
+      renderEstimate();
+      renderSalary();
+    });
+  });
+}
+
+document.getElementById("saveRates").addEventListener("click", () => {
+  saveRates();
+  alert("料率を保存しました");
+});
+
+document.getElementById("resetRates").addEventListener("click", () => {
+  if (confirm("既定値に戻しますか？")) {
+    rates = JSON.parse(JSON.stringify(DEFAULT_RATES));
+    saveRates();
+    renderRates();
+    renderEstimate();
+    renderSalary();
+  }
+});
+
+// 初期描画
+renderRates();
+renderEstimate();
+renderSalary();
+</script>
+
+</body>
+</html>
